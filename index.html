@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log on to NetBank - Commonwealth Bank</title>
+<style>
+  :root{
+    color-scheme: dark;
+    --surface:#1e1e1e;
+    --on-surface:#f8f6f1;
+    --on-surface-variant:#aaa8a3;
+    --on-surface-disabled:#777671;
+    --border-base:#908e89;
+    --border-soft:#686763;
+    --primary:#f8f6f1;
+    --on-primary:#1e1e1e;
+    --primary-hovered:#ceccc6;
+    --primary-pressed:#bfbdb7;
+    --tertiary:#e4d700;
+    --on-tertiary:#1e1e1e;
+    --info-surface:#003342;
+    --info-dark:#54c2e8;
+    --critical:#ff8b80;
+    --critical-surface:#541e1d;
+    --radius-small:.5rem;
+    --radius-regular:1.5rem;
+    --scrim:#4b4b4b80;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    background:var(--surface);
+    color:var(--on-surface);
+    font-family:Arial,Helvetica,sans-serif;
+    font-size:.875rem;
+    font-weight:400;
+    line-height:1.25rem;
+  }
+  a{color:inherit;text-decoration:underline}
+  .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+  .page{display:flex;flex-direction:column;min-height:100dvh;width:100%;overflow-x:hidden}
+
+  /* ---------- notification banner ---------- */
+  .banner{
+    display:none;
+    gap:.75rem;
+    align-items:flex-start;
+    padding:1.25rem;
+    background:var(--info-surface);
+    color:var(--on-surface);
+    font-weight:700;
+    animation:drop .25s ease-out;
+  }
+  .banner[hidden]{display:none!important}
+  .banner.is-open{display:flex}
+  @keyframes drop{from{opacity:0;transform:translateY(-40px)}to{opacity:1;transform:none}}
+  .banner__icon{flex:0 0 1.25rem;height:1.25rem;display:inline-flex;align-items:center;justify-content:center}
+  .banner__icon svg path{fill:var(--info-dark)}
+  .banner p{margin:0;flex:auto;font-size:.875rem;line-height:1.25rem}
+  .banner--error{background:var(--critical-surface)}
+  .banner--error .banner__icon svg path{fill:var(--critical)}
+
+  .btn-icon{
+    background:none;border:none;padding:0;margin:-.625rem -.75rem -.625rem 0;
+    width:2.75rem;height:2.75rem;display:inline-flex;align-items:center;justify-content:center;
+    border-radius:var(--radius-regular);color:var(--on-surface);cursor:pointer;flex:0 0 auto;
+  }
+  .btn-icon:hover{background:#f8f6f11f}
+  .btn-icon svg path{fill:var(--on-surface)}
+
+  /* ---------- layout ---------- */
+  .page__content{display:flex;flex:1;min-height:0}
+  .logon{flex:1;display:flex;justify-content:flex-start;align-items:stretch}
+  .logon__container{width:100%;max-width:30rem;padding:1.5rem 2rem 2rem}
+  .logon__section{display:flex;flex-direction:column}
+
+  .small-logo{width:2rem;height:2rem;display:block;flex:0 0 auto}
+  .large-logo{display:none;align-items:center;gap:.5rem;color:var(--on-surface);text-decoration:none}
+  .large-logo span{font-size:1.875rem;font-weight:700;letter-spacing:-.03em;line-height:1}
+
+  h1.logon__header{
+    font-size:2rem;
+    font-weight:700;
+    line-height:2.5rem;
+    letter-spacing:-.02em;
+    margin:.875rem 0 2.375rem;
+  }
+
+  /* ---------- form ---------- */
+  .form-group{margin-bottom:.5rem}
+  .label{display:block;font-size:.875rem;font-weight:700;line-height:1.25rem}
+  .form-field{position:relative;margin-top:.25rem}
+  .form-control{
+    width:100%;
+    height:2.25rem;
+    padding:0 .75rem;
+    margin:0 0 1rem;
+    background:transparent;
+    border:1px solid var(--border-base);
+    border-radius:var(--radius-small);
+    color:var(--on-surface);
+    caret-color:var(--on-surface);
+    font-family:inherit;
+    font-size:1rem;
+    line-height:1.5rem;
+    outline:none;
+    appearance:none;
+  }
+  .form-control:focus{border-color:var(--on-surface);box-shadow:inset 0 0 0 1px var(--on-surface)}
+  .form-control.is-invalid{border-color:var(--critical)}
+  .form-field.with-button .form-control{padding-right:3.5rem}
+  .show-password-button{
+    position:absolute;top:.375rem;right:.375rem;
+    padding:.375rem;line-height:1.25rem;
+    background:none;border:none;border-radius:.25rem;
+    color:var(--on-surface);font-family:inherit;font-size:.875rem;
+    text-decoration:underline;cursor:pointer;
+  }
+  .show-password-button:hover{color:var(--primary-hovered)}
+  .invalid-feedback{display:none;margin:.25rem 0 0;color:var(--critical);font-size:.875rem;align-items:center;gap:.25rem}
+  .invalid-feedback.is-shown{display:flex}
+
+  /* ---------- checkbox ---------- */
+  .form-check{margin-top:2.5rem}
+  .check-label{display:flex;align-items:flex-start;cursor:pointer}
+  .checkbox-wrapper{position:relative;display:inline-flex;flex:0 0 auto;margin:.125rem .5rem 0 0}
+  .checkbox-wrapper input{position:absolute;inset:0;width:1.25rem;height:1.25rem;margin:0;opacity:0;cursor:pointer;z-index:1}
+  .checkbox{
+    width:1.25rem;height:1.25rem;display:inline-flex;align-items:center;justify-content:center;
+    border:1px solid var(--on-surface);border-radius:.125rem;background:transparent;
+  }
+  .checkbox svg{opacity:0}
+  .checkbox-wrapper input:checked + .checkbox{background:var(--on-surface);border-color:var(--on-surface)}
+  .checkbox-wrapper input:checked + .checkbox svg{opacity:1}
+  .checkbox-wrapper input:focus-visible + .checkbox{outline:2px solid var(--on-surface);outline-offset:2px}
+  .label-text-wrapper{display:flex;flex-direction:column}
+  .label-text-wrapper > span:first-child{font-weight:700}
+  .form-check-label-text-secondary{color:var(--on-surface-variant);margin-top:.125rem}
+
+  /* ---------- footer of the form ---------- */
+  .form-footer{margin-top:3rem}
+  .btn-primary{
+    display:inline-flex;align-items:center;justify-content:center;
+    min-width:6rem;padding:.75rem 1rem;
+    background:var(--primary);color:var(--on-primary);
+    border:none;border-radius:var(--radius-regular);
+    font-family:inherit;font-size:.875rem;font-weight:400;line-height:1.5rem;
+    cursor:pointer;transition:background-color .25s cubic-bezier(.39,.575,.565,1);
+  }
+  .btn-primary:hover{background:var(--primary-hovered)}
+  .btn-primary:active{background:var(--primary-pressed)}
+  .btn-primary[disabled]{color:var(--on-surface-disabled);background:#f8f6f133;cursor:not-allowed}
+  .btn-primary:focus-visible{outline:2px solid var(--on-surface);outline-offset:2px}
+
+  .support-links{margin-top:2rem}
+  .support-link__primary{margin:0 0 3.5rem}
+  .btn-tertiary{
+    display:inline-flex;align-items:center;
+    padding:0;margin:0 0 2.375rem;
+    background:none;border:none;border-radius:.25rem;
+    color:var(--on-surface);font-family:inherit;font-size:.875rem;line-height:1.25rem;
+    text-decoration:underline;cursor:pointer;
+  }
+  .btn-tertiary:hover{color:var(--primary-hovered)}
+  .btn-tertiary:focus-visible{outline:2px solid var(--on-surface);outline-offset:2px}
+  .support-link__secondary{margin:0;color:var(--on-surface-variant)}
+  .support-link__secondary a{color:var(--on-surface)}
+
+  /* ---------- info panel (desktop) ---------- */
+  .info-section{display:none}
+  .page-footer{display:none}
+
+  /* ---------- modal ---------- */
+  dialog.modal{
+    width:calc(100% - 2rem);max-width:33rem;margin:auto;
+    padding:1.5rem;border:none;border-radius:var(--radius-regular);
+    background:var(--surface);color:var(--on-surface);
+    font-family:inherit;font-size:.875rem;line-height:1.25rem;
+  }
+  dialog.modal::backdrop{background:var(--scrim);backdrop-filter:blur(.35rem)}
+  .modal__bar{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem}
+  .modal__heading{font-size:1.5rem;font-weight:700;line-height:2rem;margin:0}
+  .modal__body{margin-top:1.5rem}
+  .modal__group + .modal__group{margin-top:1.5rem}
+  .modal__group h2{font-size:1.125rem;font-weight:700;line-height:1.5rem;margin:0 0 .5rem}
+  .modal__link{display:flex;align-items:center;gap:.5rem;padding:.375rem 0;text-decoration:none}
+  .modal__link span{text-decoration:underline}
+  .modal__link svg{flex:0 0 1.25rem}
+  .modal__link:hover{color:var(--primary-hovered)}
+
+  /* ---------- desktop ---------- */
+  @media (min-width:992px){
+    .banner{display:flex}
+    .banner[hidden]{display:none!important}
+    .page__content{flex-direction:row}
+    .logon{justify-content:flex-end;align-items:center;padding:2rem}
+    .logon__container{max-width:43.25rem;padding:0 2.5rem}
+    .logon__section{width:100%;padding-top:2rem}
+    .small-logo{display:none}
+    .large-logo{display:inline-flex}
+    .logon__header-wrapper{display:flex;flex-direction:column;flex-grow:1;justify-content:center}
+    .form-container{width:70%}
+    .form-check{margin:1rem 0 2rem}
+    .form-footer{margin-top:0}
+    .support-link__primary{margin-bottom:1.5rem}
+    .btn-tertiary{margin-bottom:1.5rem}
+
+    .info-section{
+      display:flex;position:relative;overflow:hidden;
+      width:44%;min-width:24rem;
+      background:var(--tertiary);color:var(--on-tertiary);
+      flex-direction:column;justify-content:flex-end;
+    }
+    .info-section__deco{position:absolute;right:-18%;top:6%;width:120%;height:120%;color:#0000001a;pointer-events:none}
+    .info-section__image{position:relative;width:100%;height:52%;background:#2b2b2b;overflow:hidden;flex:0 0 auto}
+    .info-section__image img{width:100%;height:100%;object-fit:cover;display:block}
+    .info-section__triangle{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:2.5rem;color:var(--tertiary)}
+    .info-section__text{padding:1.5rem 2.5rem 2.5rem;position:relative}
+    .info-section__heading{font-size:1.5rem;font-weight:700;line-height:2rem;margin:0 0 .75rem;max-width:24rem}
+    .info-section__subheading{font-size:1.125rem;font-weight:700;line-height:1.5rem;margin:0 0 1.5rem;max-width:28rem}
+    .info-section__link{font-weight:700;text-underline-offset:.1875rem}
+
+    .page-footer{
+      display:block;padding:1.25rem;color:var(--on-surface-variant);
+      background:var(--surface);font-size:.875rem;
+    }
+  }
+  @media (prefers-reduced-motion:reduce){
+    .banner{animation:none}
+    .btn-primary{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <section class="banner" id="banner" role="status" hidden>
+    <div class="banner__icon" id="bannerIcon">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" aria-label="info" role="img"><path fill="#54c2e8" fill-rule="evenodd" d="M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15M1.25 10a8.75 8.75 0 1 1 17.5 0 8.75 8.75 0 0 1-17.5 0m8.125 5V8.125h1.25V15zM10 6.875A.937.937 0 1 0 10 5a.937.937 0 0 0 0 1.875" clip-rule="evenodd"/></svg>
+    </div>
+    <p id="bannerText">Always type commbank.com.au or netbank.com.au directly into your browser to log on to NetBank. Never click on links in emails or text messages to access your online banking.</p>
+    <button type="button" class="btn-icon" id="bannerClose" aria-label="Close">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" aria-hidden="true"><path fill="#f8f6f1" fill-rule="evenodd" d="M10 9.116 4.817 3.933l-.884.884L9.116 10l-5.183 5.183.884.884L10 10.884l5.183 5.183.884-.884L10.884 10l5.183-5.183-.884-.884z" clip-rule="evenodd"/></svg>
+    </button>
+  </section>
+
+  <div class="page__content">
+    <main class="logon">
+      <div class="logon__container">
+        <div class="logon__section">
+
+          <a class="large-logo" href="#" aria-label="Commonwealth Bank of Australia">
+            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="none" role="img" aria-label="Commonwealth Bank of Australia">
+              <path fill="url(#logoA)" d="m16 0 16 16-16 16L0 16z"/>
+              <path fill="url(#logoB)" d="M22.073 17.622 16 32l16-16-4.153-4.16z"/>
+              <defs>
+                <linearGradient id="logoA" x1="6.611" x2="25.389" y1="8.124" y2="23.876" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#FF0"/><stop offset=".27" stop-color="#FEF10C"/><stop offset=".45" stop-color="#FDE516"/><stop offset=".64" stop-color="#FDE113"/><stop offset=".82" stop-color="#FED508"/><stop offset=".92" stop-color="#FC0"/>
+                </linearGradient>
+                <linearGradient id="logoB" x1="19.462" x2="25.302" y1="20.385" y2="24.029" gradientUnits="userSpaceOnUse">
+                  <stop offset=".1" stop-color="#874400"/><stop offset=".26" stop-color="#D88A00"/><stop offset=".37" stop-color="#E79D00"/><stop offset=".52" stop-color="#F2B400"/><stop offset=".7" stop-color="#FAD202"/><stop offset=".9" stop-color="#FEDF03"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <span>CommBank</span>
+          </a>
+
+          <svg class="small-logo" xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="none" role="img" aria-label="Commonwealth Bank of Australia">
+            <path fill="url(#logoC)" d="m16 0 16 16-16 16L0 16z"/>
+            <path fill="url(#logoD)" d="M22.073 17.622 16 32l16-16-4.153-4.16z"/>
+            <defs>
+              <linearGradient id="logoC" x1="6.611" x2="25.389" y1="8.124" y2="23.876" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#FF0"/><stop offset=".27" stop-color="#FEF10C"/><stop offset=".45" stop-color="#FDE516"/><stop offset=".64" stop-color="#FDE113"/><stop offset=".82" stop-color="#FED508"/><stop offset=".92" stop-color="#FC0"/>
+              </linearGradient>
+              <linearGradient id="logoD" x1="19.462" x2="25.302" y1="20.385" y2="24.029" gradientUnits="userSpaceOnUse">
+                <stop offset=".1" stop-color="#874400"/><stop offset=".26" stop-color="#D88A00"/><stop offset=".37" stop-color="#E79D00"/><stop offset=".52" stop-color="#F2B400"/><stop offset=".7" stop-color="#FAD202"/><stop offset=".9" stop-color="#FEDF03"/>
+              </linearGradient>
+            </defs>
+          </svg>
+
+          <div class="logon__header-wrapper">
+            <div class="form-container">
+              <h1 class="logon__header">Log on to NetBank</h1>
+
+              <form id="logonForm" method="post" novalidate>
+                <div class="form-group">
+                  <label class="label" for="clientNumber">Client number</label>
+                  <div class="form-field">
+                    <input class="form-control" id="clientNumber" name="clientNumber" type="text" inputmode="numeric" autocomplete="off" maxlength="8" aria-required="true">
+                  </div>
+                  <p class="invalid-feedback" id="clientError">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" aria-hidden="true"><path fill="#ff8b80" fill-rule="evenodd" d="M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15M1.25 10a8.75 8.75 0 1 1 17.5 0 8.75 8.75 0 0 1-17.5 0m8.125 5V8.125h1.25V15zM10 6.875A.937.937 0 1 0 10 5a.937.937 0 0 0 0 1.875" clip-rule="evenodd"/></svg>
+                    <span>Enter your client number</span>
+                  </p>
+                </div>
+
+                <div class="form-group">
+                  <label class="label" for="password">Password</label>
+                  <div class="form-field with-button">
+                    <input class="form-control" id="password" name="password" type="password" autocomplete="current-password" aria-required="true">
+                    <button type="button" class="show-password-button" id="showPassword" aria-label="Show password">Show</button>
+                  </div>
+                  <p class="invalid-feedback" id="passwordError">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" aria-hidden="true"><path fill="#ff8b80" fill-rule="evenodd" d="M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15M1.25 10a8.75 8.75 0 1 1 17.5 0 8.75 8.75 0 0 1-17.5 0m8.125 5V8.125h1.25V15zM10 6.875A.937.937 0 1 0 10 5a.937.937 0 0 0 0 1.875" clip-rule="evenodd"/></svg>
+                    <span>Enter your password</span>
+                  </p>
+                </div>
+
+                <div class="form-check">
+                  <label class="check-label" for="rememberClientNumber">
+                    <span class="checkbox-wrapper">
+                      <input type="checkbox" id="rememberClientNumber" name="rememberClientNumber" value="rememberClientNumber">
+                      <span class="checkbox">
+                        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4.22156 9.71357L7.40077 12.9081L14.7746 4.83603" stroke="#1e1e1e" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                      </span>
+                    </span>
+                    <span class="label-text-wrapper">
+                      <span>Remember my client number</span>
+                      <span class="form-check-label-text-secondary">Don&rsquo;t select this if anyone else uses this device</span>
+                    </span>
+                  </label>
+                </div>
+
+                <div class="form-footer">
+                  <button type="submit" class="btn-primary" id="logonButton" aria-label="Log on">Log on</button>
+
+                  <div class="support-links">
+                    <p class="support-link__primary">By logging on, you agree to our
+                      <a href="https://www.commbank.com.au/personal/apply-online/download-printed-forms/ElectronicBanking_ADB2426.pdf" target="_blank" rel="noopener noreferrer">Electronic Banking Terms and Conditions<span class="sr-only">, opens in a new tab</span></a>
+                    </p>
+
+                    <button type="button" class="btn-tertiary" id="helpButton" aria-label="Get help logging on">Get help logging on</button>
+
+                    <p class="support-link__secondary">Need financial support?
+                      <a href="https://www.commbank.com.au/support/financial-support/financial-hardship.html" target="_blank" rel="noopener noreferrer">Find out how we can help<span class="sr-only">, opens in a new tab</span></a>
+                    </p>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </main>
+
+    <aside class="info-section" aria-label="About the new NetBank">
+      <svg class="info-section__deco" viewBox="0 0 803 797" fill="none" aria-hidden="true">
+        <rect width="613.538" height="613.538" transform="matrix(0.379456 -0.92521 0.927731 0.373249 0.774414 567.998)" fill="currentColor"/>
+      </svg>
+      <div class="info-section__image">
+        <img src="https://www.commbank.com.au/content/dam/caas/NetBank/V-2/Logon/introduction-v2.jpg" alt="New NetBank dashboard">
+        <svg class="info-section__triangle" viewBox="0 0 1023 64" preserveAspectRatio="none" fill="none" aria-hidden="true"><polygon points="0,64 0,0 1023,62 1023,64 0,64" fill="currentColor"/></svg>
+      </div>
+      <div class="info-section__text">
+        <h2 class="info-section__heading">New look. Same secure logon.</h2>
+        <h3 class="info-section__subheading">This is the first step to a smarter NetBank. The new experience is rolling out in stages, so you&rsquo;ll see it as it becomes available to you.</h3>
+        <a class="info-section__link" href="https://www.commbank.com.au/digital-banking/new-netbank.html" target="_blank" rel="noopener noreferrer">See what&rsquo;s new</a>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="page-footer">
+    <a href="https://www.commbank.com.au/digital-banking/netbank/terms.html" target="_blank" rel="noopener noreferrer">Terms of use</a> |
+    <a href="https://www.commbank.com.au/support/security.html" target="_blank" rel="noopener noreferrer">Security</a> |
+    <a href="https://www.commbank.com.au/support/privacy.html" target="_blank" rel="noopener noreferrer">Privacy</a>
+    &copy; Commonwealth Bank of Australia 2026 ABN 48 123 123 124
+  </footer>
+</div>
+
+<dialog class="modal" id="helpModal" aria-labelledby="helpHeading">
+  <div class="modal__bar">
+    <h1 class="modal__heading" id="helpHeading" tabindex="-1">Get help logging on</h1>
+    <button type="button" class="btn-icon" id="modalClose" aria-label="Close alert">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" aria-hidden="true"><path fill="#f8f6f1" fill-rule="evenodd" d="M10 9.116 4.817 3.933l-.884.884L9.116 10l-5.183 5.183.884.884L10 10.884l5.183 5.183.884-.884L10.884 10l5.183-5.183-.884-.884z" clip-rule="evenodd"/></svg>
+    </button>
+  </div>
+  <div class="modal__body">
+    <div class="modal__group">
+      <h2>Forgotten your logon details?</h2>
+      <a class="modal__link" href="https://www.commbank.com.au/support.digital-banking.find-netbank-client-number.html" target="_blank" rel="noopener noreferrer">
+        <svg width="20" height="20" fill="none" viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="2" width="11" height="16" rx="1.5" stroke="#f8f6f1" stroke-width="1.3"/><path d="M7.5 5.5h5M7.5 9h5M7.5 12.5h3" stroke="#f8f6f1" stroke-width="1.3"/></svg>
+        <span>Find client number</span>
+      </a>
+      <a class="modal__link" href="https://www2.my.commbank.com.au/netbank/UserMaintenance/Mixed/ForgotLogonDetails/FLDYourLogonDetails.aspx" target="_blank" rel="noopener noreferrer">
+        <svg width="20" height="20" fill="none" viewBox="0 0 20 20" aria-hidden="true"><circle cx="7" cy="7" r="3.2" stroke="#f8f6f1" stroke-width="1.3"/><path d="M9.4 9.4 16 16m-2.2 0v-1.8H12" stroke="#f8f6f1" stroke-width="1.3" stroke-linecap="round"/></svg>
+        <span>Retrieve NetBank logon details</span>
+      </a>
+    </div>
+    <div class="modal__group">
+      <h2>Don&rsquo;t have NetBank access?</h2>
+      <a class="modal__link" href="https://www2.my.commbank.com.au/netbank/Registration/CardDetails.aspx" target="_blank" rel="noopener noreferrer">
+        <svg width="20" height="20" fill="none" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.2" stroke="#f8f6f1" stroke-width="1.3"/><path d="M4 17c.7-3 3.1-4.4 6-4.4s5.3 1.4 6 4.4" stroke="#f8f6f1" stroke-width="1.3" stroke-linecap="round"/></svg>
+        <span>Register for NetBank</span>
+      </a>
+    </div>
+    <div class="modal__group">
+      <h2>Need general online support?</h2>
+      <a class="modal__link" href="https://www.commbank.com.au/support.html" target="_blank" rel="noopener noreferrer">
+        <svg width="20" height="20" fill="none" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" stroke="#f8f6f1" stroke-width="1.3"/><path d="M8.2 7.6c0-1 .8-1.7 1.9-1.7s1.9.7 1.9 1.7c0 1.4-1.9 1.5-1.9 3" stroke="#f8f6f1" stroke-width="1.3" stroke-linecap="round"/><circle cx="10" cy="13.6" r=".9" fill="#f8f6f1"/></svg>
+        <span>Support &amp; FAQs</span>
+      </a>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  (function () {
+    var banner = document.getElementById('banner');
+    var bannerText = document.getElementById('bannerText');
+    var bannerIcon = document.getElementById('bannerIcon');
+    var defaultBanner = bannerText.textContent;
+    var defaultIcon = bannerIcon.innerHTML;
+
+    document.getElementById('bannerClose').addEventListener('click', function () {
+      banner.hidden = true;
+      banner.classList.remove('is-open');
+    });
+
+    function showBanner(message, isError) {
+      bannerText.textContent = message;
+      banner.classList.toggle('banner--error', !!isError);
+      bannerIcon.innerHTML = isError
+        ? '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" aria-hidden="true"><path fill="#ff8b80" fill-rule="evenodd" d="M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15M1.25 10a8.75 8.75 0 1 1 17.5 0 8.75 8.75 0 0 1-17.5 0m8.125 5V8.125h1.25V15zM10 6.875A.937.937 0 1 0 10 5a.937.937 0 0 0 0 1.875" clip-rule="evenodd"/></svg>'
+        : defaultIcon;
+      banner.hidden = false;
+      banner.classList.add('is-open');
+    }
+
+    /* show / hide password */
+    var pw = document.getElementById('password');
+    var showBtn = document.getElementById('showPassword');
+    showBtn.addEventListener('click', function () {
+      var hidden = pw.type === 'password';
+      pw.type = hidden ? 'text' : 'password';
+      showBtn.textContent = hidden ? 'Hide' : 'Show';
+      showBtn.setAttribute('aria-label', hidden ? 'Hide password' : 'Show password');
+    });
+
+    /* validation + submit */
+    var form = document.getElementById('logonForm');
+    var client = document.getElementById('clientNumber');
+    var clientError = document.getElementById('clientError');
+    var passwordError = document.getElementById('passwordError');
+
+    client.addEventListener('input', function () {
+      client.value = client.value.replace(/\D/g, '').slice(0, 8);
+      if (client.value) { client.classList.remove('is-invalid'); clientError.classList.remove('is-shown'); }
+    });
+    pw.addEventListener('input', function () {
+      if (pw.value) { pw.classList.remove('is-invalid'); passwordError.classList.remove('is-shown'); }
+    });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var ok = true;
+
+      if (!client.value) {
+        client.classList.add('is-invalid');
+        clientError.classList.add('is-shown');
+        ok = false;
+      }
+      if (!pw.value) {
+        pw.classList.add('is-invalid');
+        passwordError.classList.add('is-shown');
+        ok = false;
+      }
+      if (!ok) { showBanner('Your client number or password is incorrect', true); return; }
+
+      if (document.getElementById('rememberClientNumber').checked) {
+        try { localStorage.setItem('cba-client-number', client.value); } catch (err) {}
+      } else {
+        try { localStorage.removeItem('cba-client-number'); } catch (err) {}
+      }
+
+      var btn = document.getElementById('logonButton');
+      btn.disabled = true;
+      btn.textContent = 'Logging on\u2026';
+      setTimeout(function () {
+        btn.disabled = false;
+        btn.textContent = 'Log on';
+        showBanner('Your client number or password is incorrect', true);
+      }, 1200);
+    });
+
+    try {
+      var saved = localStorage.getItem('cba-client-number');
+      if (saved) {
+        client.value = saved;
+        document.getElementById('rememberClientNumber').checked = true;
+        setTimeout(function () { pw.focus(); }, 100);
+      }
+    } catch (err) {}
+
+    /* help modal */
+    var modal = document.getElementById('helpModal');
+    document.getElementById('helpButton').addEventListener('click', function () {
+      modal.showModal();
+      document.getElementById('helpHeading').focus();
+    });
+    document.getElementById('modalClose').addEventListener('click', function () { modal.close(); });
+    modal.addEventListener('click', function (e) {
+      var r = modal.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) modal.close();
+    });
+
+    window.showBanner = showBanner;
+  })();
+</script>
+</body>
+</html>
